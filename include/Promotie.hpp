@@ -39,8 +39,7 @@ public:
 
     // total de plata pentru `cantitate` bucati (pret intreg daca promotia e oprita)
     double totalDupaPromotie(double pretUnitar, int cantitate) const;
-    bool esteProcentuala() const { return esteProcentualaImpl(); }       
-    double getProcentReducere() const { return procentReducereImpl(); }
+   
 
 
     void activeaza();

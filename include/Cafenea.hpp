@@ -14,6 +14,7 @@
 #include "Promotie.hpp"
 #include "RaportFinanciar.hpp"
 #include "Reteta.hpp"
+#include "ObservatorStoc.hpp"
 
 class Cafenea
 {
@@ -26,6 +27,7 @@ private:
     int urmatorulIdComanda;
     std::vector<std::unique_ptr<Promotie> > promotii;   // pointeri la baza: apeluri virtuale
     std::vector<Livrare> livrari;                       // livrarile inregistrate de barista
+    std::vector<std::shared_ptr<ObservatorStoc> > observatori;
     double cheltuieliReaprovizionare;
     double cheltuieliLivrare;                           // taxele platite firmelor de livrare
 
@@ -36,6 +38,8 @@ private:
     int gasesteIndexPromotie(const std::string& produs, double pretUnitar, int cantitate) const;
     bool stocAcopera(const std::vector<CReteta>& necesar) const;
     double costMateriePrimaVanduta() const;
+    void anuntaStocScazut(const Ingrediente& ingredient) const;
+    void anuntaStocRefacut(const Ingrediente& ingredient) const;
 public:
     Cafenea(const std::string& numeCafenea, double fondInitial);
     Cafenea(const Cafenea& alta);                 // copiaza promotiile prin clone()
@@ -68,6 +72,7 @@ public:
     RaportFinanciar raportFinanciar() const;
     bool salveazaRaportVanzari(const std::string& cale) const;
     bool salveazaStocInFisier(const std::string& cale) const;
+    void adaugaObservator(std::shared_ptr<ObservatorStoc> observator);
 
     friend void swap(Cafenea& a, Cafenea& b) noexcept;
     friend std::ostream& operator<<(std::ostream& os, const Cafenea& c);
