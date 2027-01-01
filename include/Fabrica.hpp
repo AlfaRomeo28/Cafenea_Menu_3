@@ -46,9 +46,9 @@ private:
 public:
     explicit Fabrica(std::string numeFabrica) : denumire(std::move(numeFabrica)) {}
 
-    void inregistreaza(const std::string& tip, std::vector<Camp> campuri, Creator creator)
+    void inregistreaza(const std::string& tip, std::vector<Camp> listaCampuri, Creator creator)
     {
-        if (!intrari.emplace(tip, Intrare{std::move(campuri), std::move(creator)}).second)
+        if (!intrari.emplace(tip, Intrare{std::move(listaCampuri), std::move(creator)}).second)
             throw EroareDateInvalide(denumire + ": tipul '" + tip + "' este deja inregistrat.");
     }
 
