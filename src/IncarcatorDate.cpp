@@ -1,6 +1,9 @@
 #include "IncarcatorDate.hpp"
 #include <fstream>
+#include <iostream>
+#include <utility>
 #include <nlohmann/json.hpp>
+#include "Cafenea.hpp"
 #include "Exceptii.hpp"
 #include "Fabrici.hpp"
 
@@ -80,4 +83,15 @@ std::vector<std::unique_ptr<Promotie> > IncarcatorDate::incarcaPromotii(const st
         throw EroareFisier(cale, std::string("camp lipsa sau de tip gresit: ") + e.what());
     }
     return promotii;
+}
+
+void IncarcatorDate::populeaza(Cafenea& cafenea)
+{
+    int ingrediente = cafenea.incarcaIngredienteDinFisier("assets/ingrediente.txt");
+    std::cout << "[INFO] Am incarcat " << ingrediente << " ingrediente din assets/ingrediente.txt\n";
+
+    for (const Reteta& r : incarcaRetete("assets/retete.json"))
+        cafenea.adaugaReteta(r);
+    for (std::unique_ptr<Promotie>& p : incarcaPromotii("assets/promotii.json"))
+        cafenea.adaugaPromotie(std::move(p));
 }

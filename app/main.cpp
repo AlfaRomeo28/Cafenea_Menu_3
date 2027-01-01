@@ -1,29 +1,19 @@
 #include <iostream>
 #include <limits>
 #include <memory>
-#include <sstream>
 #include <string>
-#include <utility>
 #include <vector>
-#include "Cafenea.hpp"
-#include "Exceptii.hpp"
-#include "IncarcatorDate.hpp"
-#include "Livrator.hpp"
-#include "LivratorFix.hpp"
-#include "LivratorProcent.hpp"
-#include "PromotieNPlusUnu.hpp"
-#include "PromotiePragCantitate.hpp"
-#include "PromotieProcent.hpp"
 #include "AlertaLog.hpp"
+#include "Cafenea.hpp"
+#include "Clienti.hpp"
+#include "Exceptii.hpp"
 #include "Fabrici.hpp"
+#include "IncarcatorDate.hpp"
 #include "ListaAprovizionare.hpp"
+#include "Text.hpp"
 
 namespace
 {
-    const char* const FISIER_INGREDIENTE = "assets/ingrediente.txt";
-    const char* const FISIER_RETETE = "assets/retete.json";
-    const char* const FISIER_PROMOTII = "assets/promotii.json";
-
     void curataLinie()
     {
         std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
@@ -57,59 +47,12 @@ namespace
         return valoare;
     }
 
-    std::string taie(const std::string& text)
-    {
-        std::size_t inc = text.find_first_not_of(" \t\r");
-        if (inc == std::string::npos)
-            return "";
-        std::size_t sf = text.find_last_not_of(" \t\r");
-        return text.substr(inc, sf - inc + 1);
-    }
-
     std::string citesteText(const std::string& mesaj)
     {
         std::cout << mesaj;
         std::string text;
         std::getline(std::cin, text);
         return taie(text);
-    }
-
-    // "Espresso; Cappuccino" -> {"Espresso", "Cappuccino"}
-    std::vector<std::string> imparteProduse(const std::string& linie)
-    {
-        std::vector<std::string> produse;
-        std::stringstream ss(linie);
-        std::string bucata;
-        while (std::getline(ss, bucata, ';'))
-        {
-            bucata = taie(bucata);
-            if (!bucata.empty())
-                produse.push_back(bucata);
-        }
-        return produse;
-    }
-
-    // cauta clientul dupa nume; daca nu exista, il creeaza
-    Client& gasesteSauCreeazaClient(std::vector<Client>& clienti, const std::string& numeClient)
-    {
-        for (Client& c : clienti)
-            if (c.getNume() == numeClient)
-                return c;
-        clienti.emplace_back(numeClient);
-        return clienti.back();
-    }
-
-    // datele vin din fisiere; daca lipsesc, aplicatia nu porneste (EroareFisier in main)
-    void incarcaDate(Cafenea& cafenea)
-    {
-        int ingrediente = cafenea.incarcaIngredienteDinFisier(FISIER_INGREDIENTE);
-        std::cout << "[INFO] Am incarcat " << ingrediente << " ingrediente din " << FISIER_INGREDIENTE << "\n";
-
-        for (const Reteta& r : IncarcatorDate::incarcaRetete(FISIER_RETETE))
-            cafenea.adaugaReteta(r);
-
-        for (std::unique_ptr<Promotie>& p : IncarcatorDate::incarcaPromotii(FISIER_PROMOTII))
-            cafenea.adaugaPromotie(std::move(p));
     }
 
     void comandaDinCatalog(Cafenea& cafenea)
@@ -123,8 +66,9 @@ namespace
         cafenea.proceseazaComanda(bauturi[static_cast<std::size_t>(alegere - 1)]);
     }
 
+    // citeste de la tastatura campurile cerute de un tip inregistrat in fabrica, apoi creeaza obiectul
     template <typename Baza>
-     std::unique_ptr<Baza> citesteDinFabrica(const Fabrica<Baza>& fabrica)
+    std::unique_ptr<Baza> citesteDinFabrica(const Fabrica<Baza>& fabrica)
     {
         std::vector<std::string> tipuri = fabrica.tipuri();
         for (std::size_t i = 0; i < tipuri.size(); ++i)
@@ -135,8 +79,8 @@ namespace
 
         const std::string& tip = tipuri[static_cast<std::size_t>(alegere - 1)];
         Parametri parametri;
-        for (const std::string& camp : fabrica.campuri(tip))
-            parametri[camp] = citesteText("  " + camp + ": ");
+        for (const auto& camp : fabrica.campuri(tip))
+            parametri[camp.cheie] = citesteText("  " + camp.eticheta + ": ");
         return fabrica.creeaza(tip, parametri);
     }
 
@@ -172,10 +116,6 @@ namespace
         }
     }
 
-    // firma de livrare si cum isi calculeaza taxa: comision procentual sau taxa fixa
-    // firma de livrare si cum isi calculeaza taxa: comision procentual, taxa fixa sau gratuit peste un prag
-
-
     // barista scrie ce trebuie sa ia livratorul, firma si taxa; taxa se scade din balanta
     void inregistreazaLivrareDinMeniu(Cafenea& cafenea)
     {
@@ -184,14 +124,6 @@ namespace
         std::unique_ptr<Livrator> livrator = citesteDinFabrica(creeazaFabricaLivratori());
         cafenea.inregistreazaLivrare(produse, *livrator);
         cafenea.afiseazaLivrari();
-    }
-
-    void salveazaCuMesaj(bool reusit, const std::string& ce, const std::string& cale)
-    {
-        if (reusit)
-            std::cout << "[INFO] " << ce << " salvat in '" << cale << "'.\n";
-        else
-            std::cout << "[EROARE] Nu am putut scrie fisierul '" << cale << "'.\n";
     }
 
     void afiseazaMeniu()
@@ -221,7 +153,8 @@ namespace
     }
 
     // executa o optiune din meniu; erorile se propaga catre main
-    void executaOptiune(int optiune, Cafenea& cafenea, std::vector<Client>& clienti,const ListaAprovizionare& lista)
+    void executaOptiune(int optiune, Cafenea& cafenea, std::vector<Client>& clienti,
+                        const ListaAprovizionare& lista)
     {
         switch (optiune)
         {
@@ -259,10 +192,7 @@ namespace
             break;
         }
         case 7:
-            if (clienti.empty())
-                std::cout << "Nu exista clienti inregistrati.\n";
-            for (const Client& c : clienti)
-                std::cout << " * " << c << "\n";
+            afiseazaClienti(clienti);
             break;
         case 8:
             cafenea.afiseazaIstoric();
@@ -270,7 +200,7 @@ namespace
         case 9:
         {
             std::string cale = citesteText("Numele fisierului de iesire: ");
-            salveazaCuMesaj(cafenea.salveazaRaportVanzari(cale), "Raport", cale);
+            raporteazaSalvare(cafenea.salveazaRaportVanzari(cale), "Raport", cale);
             break;
         }
         case 10:
@@ -282,13 +212,13 @@ namespace
         case 12:
         {
             std::string cale = citesteText("Numele fisierului de iesire: ");
-            salveazaCuMesaj(cafenea.raportFinanciar().salveazaInFisier(cale), "Raport financiar", cale);
+            raporteazaSalvare(cafenea.raportFinanciar().salveazaInFisier(cale), "Raport financiar", cale);
             break;
         }
         case 13:
         {
             std::string cale = citesteText("Numele fisierului pentru stoc: ");
-            salveazaCuMesaj(cafenea.salveazaStocInFisier(cale), "Stoc", cale);
+            raporteazaSalvare(cafenea.salveazaStocInFisier(cale), "Stoc", cale);
             break;
         }
         case 14:
@@ -307,9 +237,9 @@ namespace
         case 16:
             cafenea.afiseazaLivrari();
             break;
-            case 17:
-                std::cout << "\n" << lista << "\n";
-                break;
+        case 17:
+            std::cout << "\n" << lista << "\n";
+            break;
         default:
             std::cout << "\nOptiune invalida! Incearca din nou.\n";
             break;
@@ -322,10 +252,12 @@ int main()
     try
     {
         Cafenea cafenea("Bobis_Bob_Caffe", 1500.0);
-        incarcaDate(cafenea);
+        IncarcatorDate::populeaza(cafenea);
+
         std::shared_ptr<ListaAprovizionare> lista = std::make_shared<ListaAprovizionare>();
         cafenea.adaugaObservator(std::make_shared<AlertaLog>());
         cafenea.adaugaObservator(lista);
+
         std::vector<Client> clienti;
         int optiune = -1;
         while (optiune != 0)

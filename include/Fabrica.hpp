@@ -18,10 +18,17 @@ class Fabrica
 public:
     using Creator = std::function<std::unique_ptr<Baza>(const Parametri&)>;
 
+    // un camp cerut de un tip: cheia (cum apare in JSON) si eticheta afisata utilizatorului
+    struct Camp
+    {
+        std::string cheie;
+        std::string eticheta;
+    };
+
 private:
     struct Intrare
     {
-        std::vector<std::string> campuri;
+        std::vector<Camp> campuri;
         Creator creator;
     };
 
@@ -39,9 +46,9 @@ private:
 public:
     explicit Fabrica(std::string numeFabrica) : denumire(std::move(numeFabrica)) {}
 
-    void inregistreaza(const std::string& tip, std::vector<std::string> campuriNecesare, Creator creator)
+    void inregistreaza(const std::string& tip, std::vector<Camp> campuri, Creator creator)
     {
-        if (!intrari.emplace(tip, Intrare{std::move(campuriNecesare), std::move(creator)}).second)
+        if (!intrari.emplace(tip, Intrare{std::move(campuri), std::move(creator)}).second)
             throw EroareDateInvalide(denumire + ": tipul '" + tip + "' este deja inregistrat.");
     }
 
@@ -53,7 +60,7 @@ public:
         return rezultat;
     }
 
-    const std::vector<std::string>& campuri(const std::string& tip) const
+    const std::vector<Camp>& campuri(const std::string& tip) const
     {
         return cauta(tip).campuri;
     }

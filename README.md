@@ -31,6 +31,7 @@ Program C++ care simulează gestiunea unei cafenele: stocuri, rețete, comenzi, 
 14. **Simulare comandă:** Rulează o comandă pe o copie a cafenelei, fără efect asupra datelor reale.
 15. **Înregistrare livrare:** Produsele de preluat, firma de livrare și tipul taxei (comision procentual sau taxă fixă). Comanda apare în istoric, iar taxa se scade din balanță și intră în raportul financiar.
 16. **Afișare livrări:** Lista livrărilor înregistrate, cu firma și suma de plată.
+17. **Afiseaza lista de aprovizionare** :Cand stocul este scazut si trebuie sa adaugi ingrediente.
 0. **Ieșire:** Încheie execuția programului.
 
 
